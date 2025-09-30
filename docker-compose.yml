@@ -1,37 +1,37 @@
-version: '3'
-
 services:
   db:
-    image: bitnami/postgresql
+    image: postgres
     container_name: db-1
     restart: always
     ports:
       - "5432:5432"
-    environment:
-      - POSTGRESQL_USERNAME=postgres
-      - POSTGRESQL_PASSWORD=ADMIN123
-      - POSTGRESQL_DATABASE=p_node_docker
     env_file:
-      - .env 
-
+      - .env
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - app-network
 
   api:
     build: .
     container_name: api-1
     ports:
       - "3334:3333"
-    environment:
-      - PORT=3333
-      # Usamos o hostname interno 'db'
-      - DATABASE_URL=postgresql://postgres:ADMIN123@db:5432/p_node_docker?schema=public
     env_file:
-      - .env  
+      - .env
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
     depends_on:
-      # Apenas garante a ordem de inicialização
       - db
-    command: node src/index.js # Assumindo que o arquivo principal é 'src/index.js'
+    command: node src/index.js
     volumes:
-      # Mapeamento essencial para desenvolvimento de código
       - .:/usr/src/app
       - /usr/src/app/node_modules
-    
+    networks:
+      - app-network
+
+volumes:
+  db_data:
+
+networks:
+  app-network:
